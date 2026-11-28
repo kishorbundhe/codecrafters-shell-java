@@ -23,6 +23,19 @@ public class HistoryCommand implements Command {
           new HistoryACommandSupport(),
           new HistoryNCommandSupport());
 
+  HistoryCommand HistoryCommand(){
+      Path path = Path.of(System.getenv("HISTFILE"));
+      boolean exists = Files.exists(path);
+      if(exists){
+          try {
+              Files.readAllLines(path).addAll(history);
+          } catch (IOException e) {
+              //ignore
+          }
+      }
+      return new HistoryCommand();
+  }
+
   @Override
   public boolean execute(PipelineStage stage) {
     if (!stage.getOptions().isEmpty()) {
