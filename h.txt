@@ -11,3 +11,8 @@ history 8
 history 9
 history 10
 history -a h.txt
+echo test
+echo test 1
+history 2
+history 4
+history -a h.txt
