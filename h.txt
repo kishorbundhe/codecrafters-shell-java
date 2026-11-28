@@ -1,3 +1,7 @@
 echo test
 echo test1
 exit
+: 1795888301:0;./your_program.sh
+exit
+: 1795888327:0;ls
+: 1795888440:0;./your_program.sh
