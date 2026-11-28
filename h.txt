@@ -16,3 +16,7 @@ echo test 1
 history 2
 history 4
 history -a h.txt
+: 1795883888:0;./your_program.sh
+: 1795884832:0;export HISTFILE=h.txt 
+: 1795884834:0;./your_program.sh
+: 1795885032:0;codecrafters submit

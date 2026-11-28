@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.rmi.server.ExportException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -15,26 +16,29 @@ import pipe.PipelineUtils;
 
 public class HistoryCommand implements Command {
 
-  private static final ArrayList<String> history = new ArrayList<>();
+  private static ArrayList<String> history = createHistory();
+
+  private static ArrayList<String> createHistory() {
+    history = new ArrayList<>();
+    try {
+      Path path = Path.of(System.getenv("HISTFILE"));
+      boolean exists = Files.exists(path);
+      if (exists) {
+          List<String> strings = Files.readAllLines(path);
+          history.addAll(strings);
+      }
+    } catch (Exception ex) {
+      // ignore
+    }
+    return history;
+  }
+
   private static final List<HistoryOptionSupport> OPTIONS =
       List.of(
           new HistoryRCommandSupport(),
           new HistoryWCommandSupport(),
           new HistoryACommandSupport(),
           new HistoryNCommandSupport());
-
-  HistoryCommand HistoryCommand(){
-      Path path = Path.of(System.getenv("HISTFILE"));
-      boolean exists = Files.exists(path);
-      if(exists){
-          try {
-              Files.readAllLines(path).addAll(history);
-          } catch (IOException e) {
-              //ignore
-          }
-      }
-      return new HistoryCommand();
-  }
 
   @Override
   public boolean execute(PipelineStage stage) {
@@ -79,9 +83,9 @@ public class HistoryCommand implements Command {
       try {
         int count = Integer.parseInt(stage.getOptions());
         if (!stage.getOptions().isEmpty() && count < history.size()) {
-          printEntries(stage,history,history.size() - count,count);
+          printEntries(stage, history, history.size() - count, count);
         } else {
-          printEntries(stage,history,0,count);
+          printEntries(stage, history, 0, count);
         }
       } catch (NumberFormatException e) {
         return false;
@@ -147,8 +151,7 @@ public class HistoryCommand implements Command {
         File file = Files.exists(path) ? path.toFile() : Files.createFile(path).toFile();
         List<String> entriesToAppend = entriesSincePreviousAppend(history);
         for (String entry : entriesToAppend) {
-          Files.write(
-              Path.of(file.getAbsolutePath()), entry.getBytes(), StandardOpenOption.APPEND);
+          Files.write(Path.of(file.getAbsolutePath()), entry.getBytes(), StandardOpenOption.APPEND);
           Files.write(
               Path.of(file.getAbsolutePath()),
               System.lineSeparator().getBytes(),
