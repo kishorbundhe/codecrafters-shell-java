@@ -1,22 +1,3 @@
-echo b
-history -a h.txt
 echo test
-echo test123
-history 3
-history 2
-history 1
-history 5
-history 6
-history 8
-history 9
-history 10
-history -a h.txt
-echo test
-echo test 1
-history 2
-history 4
-history -a h.txt
-: 1795883888:0;./your_program.sh
-: 1795884832:0;export HISTFILE=h.txt 
-: 1795884834:0;./your_program.sh
-: 1795885032:0;codecrafters submit
+echo test1
+exit

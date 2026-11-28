@@ -1,6 +1,7 @@
 package commands;
 
 import static java.nio.file.Files.lines;
+import static java.nio.file.Files.readAllBytes;
 
 import java.io.File;
 import java.io.IOException;
@@ -16,22 +17,7 @@ import pipe.PipelineUtils;
 
 public class HistoryCommand implements Command {
 
-  private static ArrayList<String> history = createHistory();
-
-  private static ArrayList<String> createHistory() {
-    history = new ArrayList<>();
-    try {
-      Path path = Path.of(System.getenv("HISTFILE"));
-      boolean exists = Files.exists(path);
-      if (exists) {
-          List<String> strings = Files.readAllLines(path);
-          history.addAll(strings);
-      }
-    } catch (Exception ex) {
-      // ignore
-    }
-    return history;
-  }
+  private static ArrayList<String> history = setHistory();
 
   private static final List<HistoryOptionSupport> OPTIONS =
       List.of(
@@ -68,8 +54,23 @@ public class HistoryCommand implements Command {
     history.clear();
   }
 
-  public static void removeEntry(String userInput) {
-    history.remove(userInput);
+  public static ArrayList<String> getHistory() {
+    return history;
+  }
+
+  public static ArrayList<String> setHistory() {
+      ArrayList<String> history = new ArrayList<>();
+      try {
+          Path path = Path.of(System.getenv("HISTFILE"));
+          boolean exists = Files.exists(path);
+          if (exists) {
+              List<String> strings = Files.readAllLines(path);
+              history.addAll(strings);
+          }
+      } catch (Exception ex) {
+          // ignore
+      }
+      return history;
   }
 
   private interface HistoryOptionSupport {
