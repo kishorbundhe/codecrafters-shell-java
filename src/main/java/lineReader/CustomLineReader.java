@@ -48,7 +48,7 @@ public class CustomLineReader {
             .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
             .build();
 
-    Widget customTabWidget = getTabWidget(terminal, lineReader, dynamicCompleter, tabCount);
+    Widget customTabWidget = getTabWidget(terminal, lineReader, aggregateCompleter, tabCount);
     lineReader.getWidgets().put("customtab-widget", customTabWidget);
     KeyMap<Binding> keyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
     keyMap.bind(customTabWidget, "\t");
