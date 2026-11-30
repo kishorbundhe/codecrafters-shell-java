@@ -1,4 +1,4 @@
-package InputProcessor;
+package inputProcessor;
 
 import commands.StdErrFile;
 import commands.StdOutFile;

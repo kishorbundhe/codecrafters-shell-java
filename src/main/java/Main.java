@@ -2,7 +2,7 @@ import static commands.Command.commandIsPresentAndExecutable;
 import static commands.ValidCommand.containsShellBuiltIn;
 import static pipe.PipelineUtils.getPipelineStages;
 
-import InputProcessor.InputProcessor;
+import inputProcessor.InputProcessor;
 import commands.*;
 import java.io.*;
 import java.nio.file.Files;

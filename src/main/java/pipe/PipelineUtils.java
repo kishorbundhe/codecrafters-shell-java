@@ -1,6 +1,6 @@
 package pipe;
 
-import InputProcessor.InputProcessor;
+import inputProcessor.InputProcessor;
 
 import java.io.IOException;
 import java.nio.charset.Charset;

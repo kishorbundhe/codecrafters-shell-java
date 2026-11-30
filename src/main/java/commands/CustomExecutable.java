@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import InputProcessor.InputProcessor;
+import inputProcessor.InputProcessor;
 import pipe.PipelineStage;
 
 public class CustomExecutable implements Command {

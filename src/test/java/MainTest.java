@@ -1,4 +1,4 @@
-import InputProcessor.InputProcessor;
+import inputProcessor.InputProcessor;
 import org.junit.jupiter.api.Test;
 import pipe.PipelineStage;
 import pipe.PipelineUtils;

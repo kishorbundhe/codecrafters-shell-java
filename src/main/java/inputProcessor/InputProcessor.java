@@ -1,4 +1,4 @@
-package InputProcessor;
+package inputProcessor;
 
 import commands.StdErrFile;
 import commands.StdOutFile;
@@ -116,7 +116,7 @@ public class InputProcessor {
     }
   }
 
-  private CommandParts parseCommandAndOptions(String input) {
+  public static CommandParts parseCommandAndOptions(String input) {
     String command = "";
     String options = "";
 

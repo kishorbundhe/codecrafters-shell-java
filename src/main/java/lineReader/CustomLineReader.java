@@ -1,10 +1,8 @@
 package lineReader;
 
-import static org.jline.reader.LineReader.BEEP;
-import static org.jline.reader.LineReader.BELL_STYLE;
-import static org.jline.reader.LineReader.EXPAND_OR_COMPLETE;
-import static org.jline.reader.LineReader.TAB_WIDTH;
-
+import inputProcessor.InputProcessor;
+import commands.ValidCommand;
+import inputProcessor.CommandParts;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,32 +11,30 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
-
-import commands.ValidCommand;
 import org.jline.builtins.Completers;
 import org.jline.keymap.KeyMap;
 import org.jline.reader.*;
-import org.jline.reader.impl.completer.AggregateCompleter;
 import org.jline.reader.impl.completer.StringsCompleter;
 import org.jline.reader.impl.history.DefaultHistory;
 import org.jline.terminal.Terminal;
+
+import static org.jline.reader.LineReader.*;
 
 public class CustomLineReader {
 
   public static LineReader configureLineReader(Terminal terminal) {
     Collection<String> dynamicStrings = getCurrentCommands();
     Completer dynamicCompleter = new StringsCompleter(dynamicStrings);
-    Completers.FilesCompleter filesCompleter =
-        new Completers.FilesCompleter(Path.of(System.getProperty("user.dir")));
+    Completer fileNameCompleter = new Completers.FileNameCompleter();
+    // Completer aggregateCompleter = new AggregateCompleter(dynamicCompleter, fileNameCompleter);
 
-    Completer aggregateCompleter = new AggregateCompleter(dynamicCompleter, filesCompleter);
     AtomicInteger tabCount = new AtomicInteger(0);
     History history = new DefaultHistory();
     LineReader lineReader =
         LineReaderBuilder.builder()
             .terminal(terminal)
             .parser(new DisableEscapingChars())
-            .completer(aggregateCompleter)
+            .completer(dynamicCompleter)
             .history(history)
             .variable(BELL_STYLE, "audible")
             .variable(TAB_WIDTH, 2)
@@ -48,7 +44,8 @@ public class CustomLineReader {
             .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
             .build();
 
-    Widget customTabWidget = getTabWidget(terminal, lineReader, aggregateCompleter, tabCount);
+    Widget customTabWidget =
+        getTabWidget(terminal, lineReader, dynamicCompleter, fileNameCompleter, tabCount);
     lineReader.getWidgets().put("customtab-widget", customTabWidget);
     KeyMap<Binding> keyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
     keyMap.bind(customTabWidget, "\t");
@@ -60,21 +57,43 @@ public class CustomLineReader {
       Terminal terminal,
       LineReader lineReader,
       Completer dynamicCompleter,
+      Completer fileNameCompleter,
       AtomicInteger tabCount) {
     Widget customTabWidget =
         () -> {
           boolean istab = lineReader.getLastBinding().equals("\t");
           List<Candidate> candidates = new ArrayList<>();
           final String wordUserHastyped = lineReader.getBuffer().toString();
-          dynamicCompleter.complete(lineReader, lineReader.getParsedLine(), candidates);
-          Set<String> uniqueCandidates =
-              candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
-          List<String> matchedCandidates =
-              uniqueCandidates.stream()
-                  .sorted()
-                  .filter(candidate ->
-                      candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
-                  .toList();
+          ParsedLine parsedLine = lineReader.getParsedLine();
+          CommandParts commandParts = InputProcessor.parseCommandAndOptions(wordUserHastyped);
+          List<String> matchedCandidates;
+
+          if (parsedLine == null && !commandParts.options().isBlank()) {
+            parsedLine =
+                lineReader
+                    .getParser()
+                    .parse(
+                        commandParts.options(),
+                        commandParts.options().length(),
+                        Parser.ParseContext.COMPLETE);
+            fileNameCompleter.complete(lineReader, parsedLine, candidates);
+            matchedCandidates = getMatchedCandidates(candidates, commandParts.options());
+            if (!matchedCandidates.isEmpty()) {
+                lineReader.getBuffer().clear();
+                lineReader.getBuffer().write(commandParts.command() + " ");
+                lineReader.getBuffer().write(matchedCandidates.getFirst());
+                lineReader.callWidget(
+                        LineReader.REDRAW_LINE); // it redraws the line removing user input
+                lineReader.getTerminal().flush();
+
+                return true;
+            }
+            return true;
+          } else {
+            dynamicCompleter.complete(lineReader, parsedLine, candidates);
+            matchedCandidates = getMatchedCandidates(candidates, wordUserHastyped);
+          }
+
           if (matchedCandidates.isEmpty()) {
             lineReader.callWidget(BEEP);
 
@@ -108,6 +127,19 @@ public class CustomLineReader {
           return true;
         };
     return customTabWidget;
+  }
+
+  private static List<String> getMatchedCandidates(
+      List<Candidate> candidates, String wordUserHastyped) {
+    List<String> matchedCandidates;
+    Set<String> uniqueCandidates =
+        candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
+    matchedCandidates =
+        uniqueCandidates.stream()
+            .sorted()
+            .filter(candidate -> candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
+            .toList();
+    return matchedCandidates;
   }
 
   private static Collection<String> getCurrentCommands() {
