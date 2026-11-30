@@ -59,74 +59,78 @@ public class CustomLineReader {
       Completer dynamicCompleter,
       Completer fileNameCompleter,
       AtomicInteger tabCount) {
-    Widget customTabWidget =
-        () -> {
-          boolean istab = lineReader.getLastBinding().equals("\t");
-          List<Candidate> candidates = new ArrayList<>();
-          final String wordUserHastyped = lineReader.getBuffer().toString();
-          ParsedLine parsedLine = lineReader.getParsedLine();
-          CommandParts commandParts = InputProcessor.parseCommandAndOptions(wordUserHastyped);
-          List<String> matchedCandidates;
+    return () -> {
+      String input = lineReader.getBuffer().toString();
+      CommandParts parts = InputProcessor.parseCommandAndOptions(input);
+      List<String> matches = findCompletions(
+          lineReader, dynamicCompleter, fileNameCompleter, parts, input);
 
-          if (parsedLine == null && !commandParts.options().isBlank()) {
-            parsedLine =
-                lineReader
-                    .getParser()
-                    .parse(
-                        commandParts.options(),
-                        commandParts.options().length(),
-                        Parser.ParseContext.COMPLETE);
-            fileNameCompleter.complete(lineReader, parsedLine, candidates);
-            matchedCandidates = getMatchedCandidates(candidates, commandParts.options());
-            if (!matchedCandidates.isEmpty()) {
-                lineReader.getBuffer().clear();
-                lineReader.getBuffer().write(commandParts.command() + " ");
-                lineReader.getBuffer().write(matchedCandidates.getFirst()+" ");
-                lineReader.callWidget(
-                        LineReader.REDRAW_LINE); // it redraws the line removing user input
-                lineReader.getTerminal().flush();
+      if (parts.options().isBlank()) {
+        handleCommandCompletions(terminal, lineReader, matches, tabCount);
+      } else if (!matches.isEmpty()) {
+          // handle file copletion
+        replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() + " ");
+      }
+      return true;
+    };
+  }
 
-                return true;
-            }
-            return true;
-          } else {
-            dynamicCompleter.complete(lineReader, parsedLine, candidates);
-            matchedCandidates = getMatchedCandidates(candidates, wordUserHastyped);
-          }
+  private static List<String> findCompletions(
+      LineReader reader, Completer commandCompleter, Completer fileCompleter,
+      CommandParts parts, String input) {
+    List<Candidate> candidates = new ArrayList<>();
+    if (!parts.options().isBlank()) {
+      try {
+        ParsedLine parsed = reader.getParser().parse(
+            parts.options(), parts.options().length(), Parser.ParseContext.COMPLETE);
+        fileCompleter.complete(reader, parsed, candidates);
+      } catch (SyntaxError ignored) {
+        return List.of();
+      }
+      return getMatchedCandidates(candidates, parts.options());
+    }
 
-          if (matchedCandidates.isEmpty()) {
-            lineReader.callWidget(BEEP);
+    ParsedLine parsed = reader.getParsedLine();
+    if (parsed == null) {
+      try {
+        parsed = reader.getParser().parse(input, input.length(), Parser.ParseContext.COMPLETE);
+      } catch (SyntaxError ignored) {
+        return List.of();
+      }
+    }
+    commandCompleter.complete(reader, parsed, candidates);
+    return getMatchedCandidates(candidates, input);
+  }
 
-          } else if (matchedCandidates.size() == 1) {
-            lineReader.callWidget(EXPAND_OR_COMPLETE);
-          } else if (istab && tabCount.get() == 0) {
-            if (matchedCandidates.getLast().contains(matchedCandidates.getFirst())) {
-              lineReader.getBuffer().clear();
-              lineReader.getBuffer().write(matchedCandidates.getFirst());
-              lineReader.callWidget(
-                  LineReader.REDRAW_LINE); // it redraws the line removing user input
-              lineReader.getTerminal().flush();
+  private static void handleCommandCompletions(
+      Terminal terminal, LineReader reader, List<String> matches, AtomicInteger tabCount) {
+    if (matches.isEmpty()) {
+      reader.callWidget(BEEP);
+    } else if (matches.size() == 1) {
+      reader.callWidget(EXPAND_OR_COMPLETE);
+    } else if (tabCount.get() == 0) {
+      if (matches.getLast().contains(matches.getFirst())) {
+        replaceBuffer(reader, matches.getFirst());
+      } else {
+        reader.callWidget(BEEP);
+        tabCount.incrementAndGet();
+      }
+    } else {
+      terminal.writer().println();
+      matches.forEach(match -> terminal.writer().print(match + "  "));
+      terminal.writer().println();
+      terminal.flush();
+      reader.callWidget(REDRAW_LINE);
+      reader.callWidget(REDISPLAY);
+      tabCount.set(0);
+    }
+  }
 
-              return true;
-            }
-            lineReader.callWidget(BEEP);
-            tabCount.incrementAndGet();
-          } else if (tabCount.get() == 1 && istab) {
-            lineReader.getTerminal().writer().println();
-            for (String complete : matchedCandidates) {
-              terminal.writer().print(complete + "  ");
-            }
-
-            lineReader.getTerminal().writer().println();
-            lineReader.getTerminal().flush();
-            lineReader.callWidget(
-                LineReader.REDRAW_LINE); // it redraws the line removing user input
-            lineReader.callWidget(LineReader.REDISPLAY); // it creates the whole display again
-            tabCount.set(0);
-          }
-          return true;
-        };
-    return customTabWidget;
+  private static void replaceBuffer(LineReader reader, String value) {
+    reader.getBuffer().clear();
+    reader.getBuffer().write(value);
+    reader.callWidget(REDRAW_LINE);
+    reader.getTerminal().flush();
   }
 
   private static List<String> getMatchedCandidates(
