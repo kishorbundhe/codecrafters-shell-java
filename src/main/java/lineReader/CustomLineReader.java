@@ -81,7 +81,7 @@ public class CustomLineReader {
             if (!matchedCandidates.isEmpty()) {
                 lineReader.getBuffer().clear();
                 lineReader.getBuffer().write(commandParts.command() + " ");
-                lineReader.getBuffer().write(matchedCandidates.getFirst());
+                lineReader.getBuffer().write(matchedCandidates.getFirst()+" ");
                 lineReader.callWidget(
                         LineReader.REDRAW_LINE); // it redraws the line removing user input
                 lineReader.getTerminal().flush();
