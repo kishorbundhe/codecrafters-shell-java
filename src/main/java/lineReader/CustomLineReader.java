@@ -49,7 +49,6 @@ public class CustomLineReader {
     lineReader.getWidgets().put("customtab-widget", customTabWidget);
     KeyMap<Binding> keyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
     keyMap.bind(customTabWidget, "\t");
-
     return lineReader;
   }
 
@@ -62,44 +61,58 @@ public class CustomLineReader {
     return () -> {
       String input = lineReader.getBuffer().toString();
       CommandParts parts = InputProcessor.parseCommandAndOptions(input);
-      List<String> matches = findCompletions(
-          lineReader, dynamicCompleter, fileNameCompleter, parts, input);
+      List<String> matches =
+          findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, parts, input);
 
-      if (parts.options().isBlank()) {
+      if (isCommandCompletion(parts)) {
+        // handle command completion after matches are found
         handleCommandCompletions(terminal, lineReader, matches, tabCount);
       } else if (!matches.isEmpty()) {
-          // handle file copletion
-        replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() + " ");
+        // handle file completion
+        if (matches.getFirst().endsWith("/"))
+          replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() );
+        else replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() + " ");
       }
       return true;
     };
   }
 
-  private static List<String> findCompletions(
-      LineReader reader, Completer commandCompleter, Completer fileCompleter,
-      CommandParts parts, String input) {
+  private static boolean isCommandCompletion(CommandParts parts) {
+    return parts.options().isBlank();
+  }
+
+  private static List<String> findCompletionsMatches(
+      LineReader reader,
+      Completer commandCompleter,
+      Completer fileCompleter,
+      CommandParts parts,
+      String input) {
     List<Candidate> candidates = new ArrayList<>();
-    if (!parts.options().isBlank()) {
+    if (!isCommandCompletion(parts)) {
       try {
-        ParsedLine parsed = reader.getParser().parse(
-            parts.options(), parts.options().length(), Parser.ParseContext.COMPLETE);
+        // file completer
+        ParsedLine parsed = getParsedLine(reader, parts.options());
         fileCompleter.complete(reader, parsed, candidates);
       } catch (SyntaxError ignored) {
         return List.of();
       }
       return getMatchedCandidates(candidates, parts.options());
     }
-
+    // command completer
     ParsedLine parsed = reader.getParsedLine();
     if (parsed == null) {
       try {
-        parsed = reader.getParser().parse(input, input.length(), Parser.ParseContext.COMPLETE);
+        parsed = getParsedLine(reader, input);
       } catch (SyntaxError ignored) {
         return List.of();
       }
     }
     commandCompleter.complete(reader, parsed, candidates);
     return getMatchedCandidates(candidates, input);
+  }
+
+  private static ParsedLine getParsedLine(LineReader reader, String input) {
+    return reader.getParser().parse(input, input.length(), Parser.ParseContext.COMPLETE);
   }
 
   private static void handleCommandCompletions(
