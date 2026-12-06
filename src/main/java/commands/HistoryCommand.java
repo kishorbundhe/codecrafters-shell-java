@@ -12,6 +12,8 @@ import java.rmi.server.ExportException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
+
 import pipe.PipelineStage;
 import pipe.PipelineUtils;
 
@@ -28,7 +30,7 @@ public class HistoryCommand implements Command {
 
   @Override
   public boolean execute(PipelineStage stage) {
-    if (!stage.getOptions().isEmpty()) {
+    if (stage.getOptions() != null && !stage.getOptions().isEmpty()) {
       OPTIONS.forEach(option -> option.execute(stage, history));
       return true;
     }
