@@ -26,26 +26,25 @@ public class CustomLineReader {
     Collection<String> dynamicStrings = getCurrentCommands();
     Completer dynamicCompleter = new StringsCompleter(dynamicStrings);
     Completer fileNameCompleter = new Completers.FileNameCompleter();
-    // Completer aggregateCompleter = new AggregateCompleter(dynamicCompleter, fileNameCompleter);
+    // Completer aggregateCompleter = new AggregateCompleter(dynamicCompleter,
+    // fileNameCompleter);
 
     AtomicInteger tabCount = new AtomicInteger(0);
     History history = new DefaultHistory();
-    LineReader lineReader =
-        LineReaderBuilder.builder()
-            .terminal(terminal)
-            .parser(new DisableEscapingChars())
-            .completer(dynamicCompleter)
-            .history(history)
-            .variable(BELL_STYLE, "audible")
-            .variable(TAB_WIDTH, 2)
-            .option(LineReader.Option.AUTO_LIST, true) // Automatically list options+
-            .option(LineReader.Option.LIST_PACKED, true) // Display completions in a compact form
-            .option(LineReader.Option.AUTO_MENU, false) // Show menu automatically
-            .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
-            .build();
+    LineReader lineReader = LineReaderBuilder.builder()
+        .terminal(terminal)
+        .parser(new DisableEscapingChars())
+        .completer(dynamicCompleter)
+        .history(history)
+        .variable(BELL_STYLE, "audible")
+        .variable(TAB_WIDTH, 2)
+        .option(LineReader.Option.AUTO_LIST, true) // Automatically list options+
+        .option(LineReader.Option.LIST_PACKED, true) // Display completions in a compact form
+        .option(LineReader.Option.AUTO_MENU, false) // Show menu automatically
+        .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
+        .build();
 
-    Widget customTabWidget =
-        getTabWidget(terminal, lineReader, dynamicCompleter, fileNameCompleter, tabCount);
+    Widget customTabWidget = getTabWidget(terminal, lineReader, dynamicCompleter, fileNameCompleter, tabCount);
     lineReader.getWidgets().put("customtab-widget", customTabWidget);
     KeyMap<Binding> keyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
     keyMap.bind(customTabWidget, "\t");
@@ -60,43 +59,45 @@ public class CustomLineReader {
       AtomicInteger tabCount) {
     return () -> {
       String input = lineReader.getBuffer().toString();
-      CommandParts parts = InputProcessor.parseCommandAndOptions(input);
+      CommandParts commandParts = InputProcessor.parseCommandAndOptions(input);
       List<String> matches =
-          findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, parts, input);
+          findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, commandParts, input);
 
-      if (isCommandCompletion(parts)) {
+      if (isCommandCompletion(commandParts)) {
         // handle command completion after matches are found
         handleCommandCompletions(terminal, lineReader, matches, tabCount);
       } else if (!matches.isEmpty()) {
         // handle file completion
         if (matches.getFirst().endsWith("/"))
-          replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() );
-        else replaceBuffer(lineReader, parts.command() + " " + matches.getFirst() + " ");
+          // is a directory
+          replaceBuffer(lineReader, commandParts.command() + " " + matches.getFirst());
+        else replaceBuffer(lineReader, commandParts.command() + " " + matches.getFirst() + " ");
       }
       return true;
     };
   }
 
   private static boolean isCommandCompletion(CommandParts parts) {
-    return parts.options().isBlank();
+      return Objects.isNull(parts.options());
+  //  return parts.options().isBlank(); // input contains something like "ls "
   }
 
   private static List<String> findCompletionsMatches(
       LineReader reader,
       Completer commandCompleter,
       Completer fileCompleter,
-      CommandParts parts,
+      CommandParts commandParts,
       String input) {
     List<Candidate> candidates = new ArrayList<>();
-    if (!isCommandCompletion(parts)) {
+    if (!isCommandCompletion(commandParts)) {
       try {
         // file completer
-        ParsedLine parsed = getParsedLine(reader, parts.options());
+        ParsedLine parsed = getParsedLine(reader, commandParts.options());
         fileCompleter.complete(reader, parsed, candidates);
       } catch (SyntaxError ignored) {
         return List.of();
       }
-      return getMatchedCandidates(candidates, parts.options());
+      return getMatchedCandidates(candidates, commandParts.options());
     }
     // command completer
     ParsedLine parsed = reader.getParsedLine();
@@ -149,13 +150,11 @@ public class CustomLineReader {
   private static List<String> getMatchedCandidates(
       List<Candidate> candidates, String wordUserHastyped) {
     List<String> matchedCandidates;
-    Set<String> uniqueCandidates =
-        candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
-    matchedCandidates =
-        uniqueCandidates.stream()
-            .sorted()
-            .filter(candidate -> candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
-            .toList();
+    Set<String> uniqueCandidates = candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
+    matchedCandidates = uniqueCandidates.stream()
+        .sorted()
+        .filter(candidate -> candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
+        .toList();
     return matchedCandidates;
   }
 
@@ -170,11 +169,10 @@ public class CustomLineReader {
       boolean isDirectory = Files.isDirectory(dirPath);
       if (isDirectory) {
         try {
-          List<String> temp =
-              Files.list(dirPath)
-                  .filter(Files::isExecutable)
-                  .map(file -> file.getFileName().toString())
-                  .toList();
+          List<String> temp = Files.list(dirPath)
+              .filter(Files::isExecutable)
+              .map(file -> file.getFileName().toString())
+              .toList();
           commandsFromPath.addAll(temp);
 
         } catch (IOException e) {
