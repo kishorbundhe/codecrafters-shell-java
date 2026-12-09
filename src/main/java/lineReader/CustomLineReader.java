@@ -72,6 +72,9 @@ public class CustomLineReader {
           // is a directory
           replaceBuffer(lineReader, commandParts.command() + " " + matches.getFirst());
         else replaceBuffer(lineReader, commandParts.command() + " " + matches.getFirst() + " ");
+      } else {
+          // file completion with no matches
+          lineReader.callWidget(BEEP);
       }
       return true;
     };
@@ -79,7 +82,7 @@ public class CustomLineReader {
 
   private static boolean isCommandCompletion(CommandParts parts) {
       return Objects.isNull(parts.options());
-  //  return parts.options().isBlank(); // input contains something like "ls "
+  // input contains something like "ls "
   }
 
   private static List<String> findCompletionsMatches(
