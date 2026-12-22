@@ -70,9 +70,9 @@ public class CustomLineReader {
           findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, commandParts, input);
 
       if (isCommandCompletion(commandParts)) {
-        commandCompletion.complete(lineReader, commandParts.command(), matches, tabCount);
+        commandCompletion.complete(lineReader, commandParts, matches, tabCount);
       } else {
-        fileCompletion.complete(lineReader, commandParts.command(), matches, tabCount);
+        fileCompletion.complete(lineReader, commandParts, matches, tabCount);
       }
       return true;
     };
