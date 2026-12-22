@@ -24,15 +24,18 @@ final class FileCompletion implements Completion {
     }
     if (matches.size() >= 2 && tabCount.get() == 0) {
       ArrayList<String> copyMatches = new ArrayList<>();
-      matches.stream()
+      matches
           .forEach(m -> {
             if (m.endsWith("/")) { // remove trailing slash for directories
               String strToReplace = m.replace("/", "");
-              if (!strToReplace.equals(commandParts.options())) copyMatches.add(strToReplace);
+              if (!strToReplace.equals(commandParts.options())) 
+                copyMatches.add(strToReplace);
               // handle case when first tab already matches the directory
+            } else if (!m.equals(commandParts.options())) {
+              copyMatches.add(m);
             }
           });
-      if (copyMatches.getLast().contains(copyMatches.getFirst())) {
+      if (copyMatches.size() > 1 && copyMatches.getLast().contains(copyMatches.getFirst())) {
         replaceBuffer(reader, commandParts.command() + " " + copyMatches.getFirst());
         tabCount.set(0);
       } else {
