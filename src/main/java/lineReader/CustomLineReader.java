@@ -66,6 +66,10 @@ public class CustomLineReader {
     return () -> {
       String input = lineReader.getBuffer().toString();
       CommandParts commandParts = InputProcessor.parseCommandAndOptions(input);
+      if(commandParts.options()!=null && commandParts.options().contains(" ")) {
+        String[] parts = commandParts.options().split(" ");
+        commandParts = new CommandParts(commandParts.command()+ " " + parts[0], parts[1]);
+      }
       List<String> matches =
           findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, commandParts, input);
 
