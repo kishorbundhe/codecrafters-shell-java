@@ -141,6 +141,7 @@ public class InputProcessor {
     } else {
       command = input.split(" ")[0];
       if (command.equals(input)) {
+          // let the option be null, null means user has not typed any option and still it is command completion rather than file completion
       }
       else options = input.replaceFirst(Pattern.quote(command), "").trim();
     }

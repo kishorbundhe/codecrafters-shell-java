@@ -6,6 +6,7 @@ public enum ValidCommand {
     PWD("pwd"),
     CD("cd"),
     ECHO("echo"),
+    JOB("jobs"),
     HISTORY("history");
 
     private final String command;

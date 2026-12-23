@@ -26,6 +26,7 @@ public class Main {
           ValidCommand.TYPE.getCommand(), new TypeCommand(),
           ValidCommand.EXIT.getCommand(), new ExitCommand(),
           ValidCommand.ECHO.getCommand(), new EchoComand(),
+          ValidCommand.JOB.getCommand(), new JobCommand(),
           ValidCommand.HISTORY.getCommand(), new HistoryCommand());
 
   public static void main(String[] args) throws Exception {

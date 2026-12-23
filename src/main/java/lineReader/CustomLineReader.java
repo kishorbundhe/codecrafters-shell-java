@@ -27,29 +27,33 @@ public class CustomLineReader {
     Collection<String> dynamicStrings = getCurrentCommands();
     Completer dynamicCompleter = new StringsCompleter(dynamicStrings);
     Completer fileNameCompleter = new Completers.FileNameCompleter();
-    // Completer aggregateCompleter = new AggregateCompleter(dynamicCompleter,
-    // fileNameCompleter);
 
     Completion commandCompletion = new CommandCompletion();
     Completion fileCompletion = new FileCompletion();
     AtomicInteger tabCount = new AtomicInteger();
     History history = new DefaultHistory();
-    LineReader lineReader = LineReaderBuilder.builder()
-        .terminal(terminal)
-        .parser(new DisableEscapingChars())
-        .completer(dynamicCompleter)
-        .history(history)
-        .variable(BELL_STYLE, "audible")
-        .variable(TAB_WIDTH, 2)
-        .option(LineReader.Option.AUTO_LIST, true) // Automatically list options+
-        .option(LineReader.Option.LIST_PACKED, true) // Display completions in a compact form
-        .option(LineReader.Option.AUTO_MENU, false) // Show menu automatically
-        .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
-        .build();
+    LineReader lineReader =
+        LineReaderBuilder.builder()
+            .terminal(terminal)
+            .parser(new DisableEscapingChars())
+            .completer(dynamicCompleter)
+            .history(history)
+            .variable(BELL_STYLE, "audible")
+            .variable(TAB_WIDTH, 2)
+            .option(LineReader.Option.AUTO_LIST, true) // Automatically list options+
+            .option(LineReader.Option.LIST_PACKED, true) // Display completions in a compact form
+            .option(LineReader.Option.AUTO_MENU, false) // Show menu automatically
+            .option(LineReader.Option.MENU_COMPLETE, true) // Cycle through completions
+            .build();
 
-    Widget customTabWidget = getTabWidget(
-        lineReader, dynamicCompleter, fileNameCompleter,
-        commandCompletion, fileCompletion, tabCount);
+    Widget customTabWidget =
+        getTabWidget(
+            lineReader,
+            dynamicCompleter,
+            fileNameCompleter,
+            commandCompletion,
+            fileCompletion,
+            tabCount);
     lineReader.getWidgets().put("customtab-widget", customTabWidget);
     KeyMap<Binding> keyMap = lineReader.getKeyMaps().get(LineReader.MAIN);
     keyMap.bind(customTabWidget, "\t");
@@ -66,12 +70,17 @@ public class CustomLineReader {
     return () -> {
       String input = lineReader.getBuffer().toString();
       CommandParts commandParts = InputProcessor.parseCommandAndOptions(input);
-      if(commandParts.options()!=null && commandParts.options().contains(" ")) {
+      if (commandParts.options() != null && commandParts.options().contains(" ")) {
+        // handle the case for multiple options for example ls foo bar<tab>
         String[] parts = commandParts.options().split(" ");
-        commandParts = new CommandParts(commandParts.command()+ " " + parts[0], parts[1]);
+        commandParts = new CommandParts(commandParts.command() + " " + parts[0], parts[1]);
+        // idea is that ls foo became command since in file completion we do not do
+        // anything with command part (used only for writing the screen again and use option part
+        // for finding matches
       }
       List<String> matches =
-          findCompletionsMatches(lineReader, dynamicCompleter, fileNameCompleter, commandParts, input);
+          findCompletionsMatches(
+              lineReader, dynamicCompleter, fileNameCompleter, commandParts, input);
 
       if (isCommandCompletion(commandParts)) {
         commandCompletion.complete(lineReader, commandParts, matches, tabCount);
@@ -83,8 +92,8 @@ public class CustomLineReader {
   }
 
   private static boolean isCommandCompletion(CommandParts parts) {
-      return Objects.isNull(parts.options());
-  // input contains something like "ls "
+    return Objects.isNull(parts.options());
+    // input contains something like "ls "
   }
 
   private static List<String> findCompletionsMatches(
@@ -124,11 +133,13 @@ public class CustomLineReader {
   private static List<String> getMatchedCandidates(
       List<Candidate> candidates, String wordUserHastyped) {
     List<String> matchedCandidates;
-    Set<String> uniqueCandidates = candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
-    matchedCandidates = uniqueCandidates.stream()
-        .sorted()
-        .filter(candidate -> candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
-        .toList();
+    Set<String> uniqueCandidates =
+        candidates.stream().sorted().map(Candidate::value).collect(Collectors.toSet());
+    matchedCandidates =
+        uniqueCandidates.stream()
+            .sorted()
+            .filter(candidate -> candidate.toLowerCase().startsWith(wordUserHastyped.toLowerCase()))
+            .toList();
     return matchedCandidates;
   }
 
@@ -143,10 +154,11 @@ public class CustomLineReader {
       boolean isDirectory = Files.isDirectory(dirPath);
       if (isDirectory) {
         try {
-          List<String> temp = Files.list(dirPath)
-              .filter(Files::isExecutable)
-              .map(file -> file.getFileName().toString())
-              .toList();
+          List<String> temp =
+              Files.list(dirPath)
+                  .filter(Files::isExecutable)
+                  .map(file -> file.getFileName().toString())
+                  .toList();
           commandsFromPath.addAll(temp);
 
         } catch (IOException e) {
