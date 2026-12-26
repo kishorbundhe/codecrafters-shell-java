@@ -7,8 +7,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class CustomExecutableTest {
-  CustomExecutable executable = new CustomExecutable();
+class ExternalCommandExecutorTest {
+  ExternalCommandExecutor executable = new ExternalCommandExecutor();
 
   @Test
   void prepareArguments() {

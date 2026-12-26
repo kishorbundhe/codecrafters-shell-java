@@ -19,8 +19,7 @@ public interface Command {
     public static Pair<Boolean, Path> commandIsPresentAndExecutable(String command) {
         // get the env PATH variable and check if the command exists in any of the
         // directories in PATH
-        List<String> directories = new ArrayList<>();
-        directories.add("/tmp/rat"); // Search this first
+        List<String> directories = new ArrayList<>();// Search this first
         directories.addAll(Arrays.asList(System.getenv("PATH").split(File.pathSeparator)));
         for (String dir : directories) {
             // list all files in the directory and check if the command exists

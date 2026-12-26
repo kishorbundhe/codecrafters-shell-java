@@ -39,7 +39,7 @@ public class Main {
       final PrintStream console = System.out;
       for (; ; ) {
 
-        boolean shouldContinue = shouldContinueRunningCommand(reader, console);
+        boolean shouldContinue = shouldContinueRunningCommand(reader);
         if (!System.out.equals(console)) System.setOut(console);
         if (!System.err.equals(console)) System.setErr(console);
         if (!shouldContinue) {
@@ -52,8 +52,7 @@ public class Main {
     }
   }
 
-  private static boolean shouldContinueRunningCommand(LineReader reader, PrintStream console)
-      throws IOException {
+  private static boolean shouldContinueRunningCommand(LineReader reader) throws IOException {
 
     String inputFromUser = reader.readLine("$ ").trim();
     if (inputFromUser.isBlank()) {
@@ -62,12 +61,24 @@ public class Main {
     HistoryCommand.add(inputFromUser);
 
     InputProcessor inputProcessor = new InputProcessor();
-    if (!inputFromUser.contains("|")) {
+    if (inputFromUser.endsWith("&")) {
+      inputFromUser = inputFromUser.replace("&", "");
+      PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
+      ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
+      ProcessBuilder processBuilder = commandExecutor.build(pipelineStage);
+      Process process = processBuilder.start();
+      long pid = process.pid();
+      JobCommand jobCommand = new JobCommand();
+      jobCommand.addJobs(pid);
+      PipelineUtils.writeOutput(pipelineStage, "[" + jobCommand.getJobIndex(pid) + "] " + pid);
+      return true;
+    } else if (!inputFromUser.contains("|")) {
       PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
       return processUserCommand(pipelineStage);
     }
 
     if (containsShellBuiltIn(inputFromUser)) {
+      // cd, echo, history, wc etc
       executeWithBuiltinPipeline(inputFromUser, inputProcessor);
     } else {
       // process pipelines should have pipe redirects
@@ -133,19 +144,17 @@ public class Main {
   private static void executeExternalPipeline(String inputFromUser, InputProcessor inputProcessor) {
     List<PipelineStage> pipelineStagesWithoutAnyShellBuiltIn =
         getPipelineStages(inputFromUser, inputProcessor);
-    pipelineStagesWithoutAnyShellBuiltIn.forEach(
-        pipelineStage -> {
-          pipelineStage.setCommand(ShellUtils.resolveQuotes(pipelineStage.getCommand()));
-          pipelineStage.setErrorRedirect(ProcessBuilder.Redirect.PIPE);
-          pipelineStage.setOutputRedirect(ProcessBuilder.Redirect.PIPE);
-          pipelineStage.setInputRedirect(ProcessBuilder.Redirect.PIPE);
-          Pair<Boolean, Path> commandResult =
-              commandIsPresentAndExecutable(pipelineStage.getCommand());
-          if (!commandResult.first()) {
-            PipelineUtils.writeOutput(pipelineStage, pipelineStage.getCommand() + ": not found");
-          }
-        });
-    new CustomExecutable().execute(pipelineStagesWithoutAnyShellBuiltIn);
+    pipelineStagesWithoutAnyShellBuiltIn.forEach(pipelineStage -> {
+      pipelineStage.setCommand(ShellUtils.resolveQuotes(pipelineStage.getCommand()));
+      pipelineStage.setErrorRedirect(ProcessBuilder.Redirect.PIPE);
+      pipelineStage.setOutputRedirect(ProcessBuilder.Redirect.PIPE);
+      pipelineStage.setInputRedirect(ProcessBuilder.Redirect.PIPE);
+      Pair<Boolean, Path> commandResult = commandIsPresentAndExecutable(pipelineStage.getCommand());
+      if (!commandResult.first()) {
+        PipelineUtils.writeOutput(pipelineStage, pipelineStage.getCommand() + ": not found");
+      }
+    });
+    new ExternalCommandExecutor().execute(pipelineStagesWithoutAnyShellBuiltIn);
   }
 
   private static boolean processUserCommand(PipelineStage pipelineStage) {
@@ -162,8 +171,8 @@ public class Main {
     if (commandResult.first()) {
       // Use the resolved full path for execution to handle special characters correctly
       pipelineStage.setCommand(escapeCommand);
-      CustomExecutable customExecutable = new CustomExecutable();
-      return customExecutable.execute(pipelineStage);
+      ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
+      return commandExecutor.execute(pipelineStage);
     }
     PipelineUtils.writeOutput(pipelineStage, pipelineStage.getCommand() + ": not found");
     return true;

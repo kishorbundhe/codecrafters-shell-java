@@ -71,8 +71,6 @@ public class PipelineUtils {
   public static List<PipelineStage> getPipelineStages(
       String inputFromUser, InputProcessor inputProcessor) {
     String[] split = inputFromUser.split("\\|");
-    List<PipelineStage> pipelineStages =
-        Arrays.stream(split).map(String::trim).map(inputProcessor::parsePipelineStage).toList();
-    return pipelineStages;
+      return Arrays.stream(split).map(String::trim).map(inputProcessor::parsePipelineStage).toList();
   }
 }
