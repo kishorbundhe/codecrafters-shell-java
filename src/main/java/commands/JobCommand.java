@@ -32,6 +32,7 @@ public class JobCommand implements Command {
     String str = commandString.get(jobIndex - 1);
     if (status.equalsIgnoreCase(JobStatus.Done.name())) {
       int lastIndexOf = str.lastIndexOf("&");
+      removeJobs(jobIndex - 1);
       return str.substring(0, lastIndexOf);
     } else {
       return str;
@@ -53,6 +54,12 @@ public class JobCommand implements Command {
     processes.add(p);
     pids.add(pid);
     commandString.add(str);
+  }
+
+  public static void removeJobs(int index){
+      processes.remove(index);
+      pids.remove(index);
+      commandString.remove(index);
   }
 
   public Integer getJobIndex(long pid) {
