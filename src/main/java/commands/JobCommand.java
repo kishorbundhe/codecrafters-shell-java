@@ -17,7 +17,7 @@ public class JobCommand implements Command {
       Integer jobIndex = getJobIndex(pids.get(i));
       String str = "[" + jobIndex + "]" + marker(i);
       String str1 = String.format("%-6s", str);
-      String status = processes.get(jobIndex - 1).isAlive() ? "Running" : "Completed";
+      String status = processes.get(jobIndex - 1).isAlive() ? "Running" : "Done";
       String str2 = str1 + status;
       int length = status.length();
       String str3 = String.format("%-24s", str2);
