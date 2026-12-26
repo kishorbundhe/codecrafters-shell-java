@@ -13,9 +13,9 @@ public class JobCommand implements Command {
 
   @Override
   public boolean execute(PipelineStage pipelineStage) {
-    for (long pid : pids) {
-      Integer jobIndex = getJobIndex(pid);
-      String str = "[" + jobIndex + "]" + (pids.size() ==1 ? "+" : " ");
+    for (int i = 0; i < pids.size(); i++) {
+      Integer jobIndex = getJobIndex(pids.get(i));
+      String str = "[" + jobIndex + "]" + marker(i);
       String str1 = String.format("%-6s", str);
       String status = processes.get(jobIndex - 1).isAlive() ? "Running" : "Completed";
       String str2 = str1 + status;
@@ -26,6 +26,17 @@ public class JobCommand implements Command {
     }
 
     return true;
+  }
+
+  private static String marker(int i) {
+    boolean secondLastElement = pids.size() - 2 == i;
+    boolean lastElement = pids.size() - 1 == i;
+    if (secondLastElement) {
+      return "-";
+    } else if (lastElement) {
+      return "+";
+    }
+    return " ";
   }
 
   public void addJobs(long pid, Process p, String str) {
