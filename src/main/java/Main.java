@@ -8,8 +8,11 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
 import lineReader.CustomLineReader;
 import org.jline.reader.LineReader;
 import org.jline.terminal.Terminal;
@@ -62,14 +65,36 @@ public class Main {
 
     InputProcessor inputProcessor = new InputProcessor();
     if (inputFromUser.endsWith("&")) {
-      inputFromUser = inputFromUser.replace("&", "");
-      PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
-      ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
-      ProcessBuilder processBuilder = commandExecutor.build(pipelineStage);
-      Process process = processBuilder.start();
-      long pid = process.pid();
+      ArrayList<ProcessBuilder> processBuildersList = new ArrayList<>();
+      // && case in this 2nd command waits for the first command to finish
+      String[] userCommands = inputFromUser.split("&&");
+      PipelineStage pipelineStage = new PipelineStage();
+        for (String userCommand : userCommands) {
+            userCommand = userCommand.replace("&","");
+            pipelineStage = inputProcessor.parsePipelineStage(userCommand.trim());
+            ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
+            ProcessBuilder processBuilder = commandExecutor.build(pipelineStage);
+            processBuildersList.add(processBuilder);
+        }
+      Process currentProcess = processBuildersList.getFirst().start();
+      long pid = currentProcess.pid();
       JobCommand jobCommand = new JobCommand();
       jobCommand.addJobs(pid);
+
+      CompletableFuture<Process> futureProcess = currentProcess.onExit();
+      for (int i = 1; i < processBuildersList.size(); i++) {
+        ProcessBuilder processBuilder = processBuildersList.get(i);
+        futureProcess =
+            futureProcess.thenCompose(pr -> {
+              try {
+                Process p = processBuilder.start();
+                return p.onExit();
+              } catch (IOException io) {
+                return CompletableFuture.failedFuture(io);
+              }
+            });
+      }
+
       PipelineUtils.writeOutput(pipelineStage, "[" + jobCommand.getJobIndex(pid) + "] " + pid);
       return true;
     } else if (!inputFromUser.contains("|")) {
