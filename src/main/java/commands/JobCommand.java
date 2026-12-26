@@ -17,15 +17,25 @@ public class JobCommand implements Command {
       Integer jobIndex = getJobIndex(pids.get(i));
       String str = "[" + jobIndex + "]" + marker(i);
       String str1 = String.format("%-6s", str);
-      String status = processes.get(jobIndex - 1).isAlive() ? "Running" : "Done";
+      String status =
+          processes.get(jobIndex - 1).isAlive() ? JobStatus.Running.name() : JobStatus.Done.name();
       String str2 = str1 + status;
-      int length = status.length();
       String str3 = String.format("%-24s", str2);
-      String str4 = str3 + "" + commandString.get(jobIndex - 1);
+      String str4 = str3 + "" + getCommand(jobIndex, status);
       PipelineUtils.writeOutput(pipelineStage, str4);
     }
 
     return true;
+  }
+
+  private static String getCommand(Integer jobIndex, String status) {
+    String str = commandString.get(jobIndex - 1);
+    if (status.equalsIgnoreCase(JobStatus.Done.name())) {
+      int lastIndexOf = str.lastIndexOf("&");
+      return str.substring(0, lastIndexOf);
+    } else {
+      return str;
+    }
   }
 
   private static String marker(int i) {
