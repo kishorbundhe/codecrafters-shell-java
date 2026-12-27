@@ -79,9 +79,9 @@ public class Main {
       Process currentProcess = processBuildersList.getFirst().start();
       long pid = currentProcess.pid();
       JobCommand jobCommand = new JobCommand();
-      jobCommand.addJobs(pid,currentProcess,inputFromUser);
+      JobDetails jobDetails = jobCommand.addJobs(pid, currentProcess, inputFromUser);
 
-      CompletableFuture<Process> futureProcess = currentProcess.onExit();
+        CompletableFuture<Process> futureProcess = currentProcess.onExit();
       for (int i = 1; i < processBuildersList.size(); i++) {
         ProcessBuilder processBuilder = processBuildersList.get(i);
         futureProcess =
@@ -95,7 +95,7 @@ public class Main {
             });
       }
 
-      PipelineUtils.writeOutput(pipelineStage, "[" + jobCommand.getJobIndex(pid) + "] " + pid);
+      PipelineUtils.writeOutput(pipelineStage, "[" + jobDetails.getJobNumber() + "] " + pid);
       return true;
     } else if (!inputFromUser.contains("|")) {
       PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
