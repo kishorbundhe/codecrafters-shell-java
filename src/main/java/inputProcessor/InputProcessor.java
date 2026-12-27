@@ -13,21 +13,6 @@ import pipe.PipelineStage;
 
 public class InputProcessor {
 
-  public UserInput parseUserInput(String inputFromUser, File previousFile, File currentOutput) {
-    RedirectionResult redirection = extractRedirectionInfo(inputFromUser);
-    setupRedirectionStreams(redirection.stdOut(), redirection.stdErr());
-    CommandParts commandParts = parseCommandAndOptions(redirection.cleanedInput());
-
-    return new UserInput(
-        redirection.cleanedInput(),
-        commandParts.command(),
-        commandParts.options(),
-        redirection.stdOut(),
-        redirection.stdErr(),
-        previousFile,
-        currentOutput);
-  }
-
   public PipelineStage parsePipelineStage(String inputFromPipeline) {
     PipelineStage pipelineStage = new PipelineStage();
     pipelineStage.setStdin(System.in);
@@ -35,27 +20,29 @@ public class InputProcessor {
     pipelineStage.setStderr(System.err);
     RedirectionResult redirection = extractRedirectionInfo(inputFromPipeline);
     StdOutFile stdOutFile = redirection.stdOut();
-    if (!stdOutFile.stdOutFile().isEmpty()) {
+    String outFile = removeQuotes(stdOutFile.stdOutFile());
+    if (!outFile.isEmpty()) {
       try {
-        FileOutputStream fos = new FileOutputStream(stdOutFile.stdOutFile(), stdOutFile.append());
+        FileOutputStream fos = new FileOutputStream(outFile, stdOutFile.append());
         pipelineStage.setStdout(fos);
         pipelineStage.setOutputRedirect(
             stdOutFile.append()
-                ? ProcessBuilder.Redirect.appendTo(new File(stdOutFile.stdOutFile()))
-                : ProcessBuilder.Redirect.to(new File(stdOutFile.stdOutFile())));
+                ? ProcessBuilder.Redirect.appendTo(new File(outFile))
+                : ProcessBuilder.Redirect.to(new File(outFile)));
       } catch (FileNotFoundException e) {
         e.printStackTrace();
       }
     }
     StdErrFile stdErrFile = redirection.stdErr();
-    if (!stdErrFile.stdErrFile().isEmpty()) {
+      String stdedErrFile = removeQuotes(stdErrFile.stdErrFile());
+      if (!stdedErrFile.isEmpty()) {
       try {
-        FileOutputStream fos = new FileOutputStream(stdErrFile.stdErrFile(), stdErrFile.append());
+        FileOutputStream fos = new FileOutputStream(stdedErrFile, stdErrFile.append());
         pipelineStage.setStderr(fos);
         pipelineStage.setErrorRedirect(
             stdErrFile.append()
-                ? ProcessBuilder.Redirect.appendTo(new File(stdErrFile.stdErrFile()))
-                : ProcessBuilder.Redirect.to(new File(stdErrFile.stdErrFile())));
+                ? ProcessBuilder.Redirect.appendTo(new File(stdedErrFile))
+                : ProcessBuilder.Redirect.to(new File(stdedErrFile)));
       } catch (FileNotFoundException e) {
         e.printStackTrace();
       }
@@ -64,6 +51,16 @@ public class InputProcessor {
     pipelineStage.setCommand(commandParts.command());
     pipelineStage.setOptions(commandParts.options());
     return pipelineStage;
+  }
+
+  private static String removeQuotes(String file) {
+    if (file.isBlank()) return "";
+    if (file.startsWith("\"")) {
+      file = file.substring(1);
+    } else if (file.endsWith("\"")) {
+      file = file.substring(0, file.length() - 1);
+    }
+    return file;
   }
 
   private static RedirectionResult extractRedirectionInfo(String input) {
@@ -97,25 +94,6 @@ public class InputProcessor {
         new StdErrFile(stdErrFile, stdErrAppend));
   }
 
-  private void setupRedirectionStreams(StdOutFile stdOut, StdErrFile stdErr) {
-
-    if (!stdOut.stdOutFile().isEmpty()) {
-      try {
-        FileOutputStream fos = new FileOutputStream(stdOut.stdOutFile(), stdOut.append());
-        System.setOut(new PrintStream(fos));
-      } catch (FileNotFoundException e) {
-        e.printStackTrace();
-      }
-    }
-    if (!stdErr.stdErrFile().isEmpty()) {
-      try {
-        FileOutputStream fos = new FileOutputStream(stdErr.stdErrFile(), stdErr.append());
-        System.setErr(new PrintStream(fos));
-      } catch (FileNotFoundException e) {
-        e.printStackTrace();
-      }
-    }
-  }
 
   public static CommandParts parseCommandAndOptions(String input) {
     String command = null;
@@ -141,9 +119,9 @@ public class InputProcessor {
     } else {
       command = input.split(" ")[0];
       if (command.equals(input)) {
-          // let the option be null, null means user has not typed any option and still it is command completion rather than file completion
-      }
-      else options = input.replaceFirst(Pattern.quote(command), "").trim();
+        // let the option be null, null means user has not typed any option and still it is command
+        // completion rather than file completion
+      } else options = input.replaceFirst(Pattern.quote(command), "").trim();
     }
     return new CommandParts(command, options);
   }
