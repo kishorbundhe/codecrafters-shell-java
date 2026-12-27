@@ -62,6 +62,6 @@ public class JobCommand implements Command {
   }
 
   public static void removeJobs() {
-    jobs = jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
+    jobs = new ArrayList<>(jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList());
   }
 }
