@@ -22,7 +22,7 @@ public class JobCommand implements Command {
       String str2 = str1 + status;
       String str3 = String.format("%-24s", str2);
       String str4 = str3 + "" + getCommand(jobDetails);
-      PipelineUtils.writeOutput(pipelineStage, str4);
+      PipelineUtils.writeOutput(pipelineStage, str4,false);
     }
 
     return true;
