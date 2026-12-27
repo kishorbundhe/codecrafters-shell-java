@@ -8,7 +8,7 @@ import pipe.PipelineUtils;
 
 public class JobCommand implements Command {
 
-  private static final List<JobDetails> jobs = new ArrayList<>();
+  private static List<JobDetails> jobs = new ArrayList<>();
   private static AtomicInteger jobCounter = new AtomicInteger(1);
 
   @Override
@@ -22,8 +22,9 @@ public class JobCommand implements Command {
       String str2 = str1 + status;
       String str3 = String.format("%-24s", str2);
       String str4 = str3 + "" + getCommand(jobDetails);
-      PipelineUtils.writeOutput(pipelineStage, str4,true);
+      PipelineUtils.writeOutput(pipelineStage, str4, true);
     }
+    removeJobs();
 
     return true;
   }
@@ -37,7 +38,6 @@ public class JobCommand implements Command {
     String status = getStatus(jobDetails);
     if (status.equalsIgnoreCase(JobStatus.Done.name())) {
       int lastIndexOf = str.lastIndexOf("&");
-      removeJobs(jobDetails);
       return str.substring(0, lastIndexOf);
     } else {
       return str;
@@ -61,7 +61,7 @@ public class JobCommand implements Command {
     return jobDetails;
   }
 
-  public static void removeJobs(JobDetails jobDetails) {
-    jobs.remove(jobDetails);
+  public static void removeJobs() {
+    jobs = jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
   }
 }
