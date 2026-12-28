@@ -14,19 +14,33 @@ public class JobCommand implements Command {
   @Override
   public boolean execute(PipelineStage pipelineStage) {
     for (int i = 0; i < jobs.size(); i++) {
-      final JobDetails jobDetails = jobs.get(i);
-      Integer jobNumber = jobDetails.getJobNumber();
-      String str = "[" + jobNumber + "]" + marker(i);
-      String str1 = String.format("%-6s", str);
-      final String status = getStatus(jobDetails);
-      String str2 = str1 + status;
-      String str3 = String.format("%-24s", str2);
-      String str4 = str3 + "" + getCommand(jobDetails);
-      PipelineUtils.writeOutput(pipelineStage, str4, true);
+      String reaping = getReaping(i);
+      PipelineUtils.writeOutput(pipelineStage, reaping, true);
     }
     removeJobs();
-
     return true;
+  }
+
+  public static boolean reapOnlyCompletedJobs(PipelineStage pipelineStage) {
+    for (int i = 0; i < jobs.size(); i++) {
+      if (jobs.get(i).getProcess().isAlive()) continue;
+      String reaping = getReaping(i);
+      PipelineUtils.writeOutput(pipelineStage, reaping, true);
+    }
+    removeJobs();
+    return true;
+  }
+
+  private static String getReaping(int i) {
+    final JobDetails jobDetails = jobs.get(i);
+    Integer jobNumber = jobDetails.getJobNumber();
+    String str = "[" + jobNumber + "]" + marker(i);
+    String str1 = String.format("%-6s", str);
+    final String status = getStatus(jobDetails);
+    String str2 = str1 + status;
+    String str3 = String.format("%-24s", str2);
+    String str4 = str3 + "" + getCommand(jobDetails);
+    return str4;
   }
 
   private static String getStatus(JobDetails jobDetails) {
@@ -62,6 +76,8 @@ public class JobCommand implements Command {
   }
 
   public static void removeJobs() {
-    jobs = new ArrayList<>(jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList());
+    jobs =
+        new ArrayList<>(
+            jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList());
   }
 }

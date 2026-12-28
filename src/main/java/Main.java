@@ -64,42 +64,14 @@ public class Main {
     HistoryCommand.add(inputFromUser);
 
     InputProcessor inputProcessor = new InputProcessor();
-    if (inputFromUser.endsWith("&")) {
-      ArrayList<ProcessBuilder> processBuildersList = new ArrayList<>();
-      // && case in this 2nd command waits for the first command to finish
-      String[] userCommands = inputFromUser.split("&&");
-      PipelineStage pipelineStage = new PipelineStage();
-        for (String userCommand : userCommands) {
-            userCommand = userCommand.replace("&","");
-            pipelineStage = inputProcessor.parsePipelineStage(userCommand.trim());
-            ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
-            ProcessBuilder processBuilder = commandExecutor.build(pipelineStage);
-            processBuildersList.add(processBuilder);
-        }
-      Process currentProcess = processBuildersList.getFirst().start();
-      long pid = currentProcess.pid();
-      JobCommand jobCommand = new JobCommand();
-      JobDetails jobDetails = jobCommand.addJobs(pid, currentProcess, inputFromUser);
-
-        CompletableFuture<Process> futureProcess = currentProcess.onExit();
-      for (int i = 1; i < processBuildersList.size(); i++) {
-        ProcessBuilder processBuilder = processBuildersList.get(i);
-        futureProcess =
-            futureProcess.thenCompose(pr -> {
-              try {
-                Process p = processBuilder.start();
-                return p.onExit();
-              } catch (IOException io) {
-                return CompletableFuture.failedFuture(io);
-              }
-            });
-      }
-
-      PipelineUtils.writeOutput(pipelineStage, "[" + jobDetails.getJobNumber() + "] " + pid);
+    if (isBackGroundCommand(inputFromUser)) {
+      startBackGroundJob(inputFromUser, inputProcessor);
       return true;
-    } else if (!inputFromUser.contains("|")) {
+    } else if (isNotPipeCommand(inputFromUser)) {
       PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
-      return processUserCommand(pipelineStage);
+      boolean b = processUserCommand(pipelineStage);
+      JobCommand.reapOnlyCompletedJobs(inputProcessor.parsePipelineStage(inputFromUser));
+      return b;
     }
 
     if (containsShellBuiltIn(inputFromUser)) {
@@ -109,7 +81,51 @@ public class Main {
       // process pipelines should have pipe redirects
       executeExternalPipeline(inputFromUser, inputProcessor);
     }
+    JobCommand.reapOnlyCompletedJobs(inputProcessor.parsePipelineStage(inputFromUser));
     return true;
+  }
+
+  private static boolean isNotPipeCommand(String inputFromUser) {
+    return !inputFromUser.contains("|");
+  }
+
+  private static boolean isBackGroundCommand(String inputFromUser) {
+    return inputFromUser.endsWith("&");
+  }
+
+  private static void startBackGroundJob(String inputFromUser, InputProcessor inputProcessor)
+      throws IOException {
+    ArrayList<ProcessBuilder> processBuildersList = new ArrayList<>();
+    // && case in this 2nd command waits for the first command to finish
+    String[] userCommands = inputFromUser.split("&&");
+    PipelineStage pipelineStage = new PipelineStage();
+    for (String userCommand : userCommands) {
+      userCommand = userCommand.replace("&", "");
+      pipelineStage = inputProcessor.parsePipelineStage(userCommand.trim());
+      ExternalCommandExecutor commandExecutor = new ExternalCommandExecutor();
+      ProcessBuilder processBuilder = commandExecutor.build(pipelineStage);
+      processBuildersList.add(processBuilder);
+    }
+    Process currentProcess = processBuildersList.getFirst().start();
+    long pid = currentProcess.pid();
+    JobCommand jobCommand = new JobCommand();
+    JobDetails jobDetails = jobCommand.addJobs(pid, currentProcess, inputFromUser);
+
+    CompletableFuture<Process> futureProcess = currentProcess.onExit();
+    for (int i = 1; i < processBuildersList.size(); i++) {
+      ProcessBuilder processBuilder = processBuildersList.get(i);
+      futureProcess =
+          futureProcess.thenCompose(pr -> {
+            try {
+              Process p = processBuilder.start();
+              return p.onExit();
+            } catch (IOException io) {
+              return CompletableFuture.failedFuture(io);
+            }
+          });
+    }
+
+    PipelineUtils.writeOutput(pipelineStage, "[" + jobDetails.getJobNumber() + "] " + pid);
   }
 
   private static void executeWithBuiltinPipeline(
