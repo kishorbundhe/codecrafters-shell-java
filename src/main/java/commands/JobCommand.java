@@ -68,16 +68,19 @@ public class JobCommand implements Command {
     }
     return " ";
   }
-
+// 1, jobCounter=2
   public JobDetails addJobs(long pid, Process p, String commandString) {
-    JobDetails jobDetails = new JobDetails(jobCounter.getAndIncrement(), p, pid, commandString);
+      int andIncrement = jobCounter.getAndIncrement();
+    System.out.println("andIncrement = " + andIncrement);
+      JobDetails jobDetails = new JobDetails(andIncrement, p, pid, commandString);
     jobs.add(jobDetails);
     return jobDetails;
   }
 
   public static void removeJobs() {
       List<JobDetails> list = jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
-      list.forEach(_ ->jobCounter.getAndDecrement());
+      list.forEach(_ -> jobCounter.getAndDecrement());
+    System.out.println("jobCounter: " + jobCounter);
       jobs =
         new ArrayList<>(
                 list);
