@@ -80,7 +80,7 @@ public class JobCommand implements Command {
   public static void removeJobs() {
     List<JobDetails> list =
         jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
-    list.forEach(_ -> jobCounter.decrementAndGet());
     jobs = new ArrayList<>(list);
+    jobCounter.set(list.size());
   }
 }
