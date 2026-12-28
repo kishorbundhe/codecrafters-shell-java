@@ -30,6 +30,7 @@ public class Main {
           ValidCommand.EXIT.getCommand(), new ExitCommand(),
           ValidCommand.ECHO.getCommand(), new EchoComand(),
           ValidCommand.JOB.getCommand(), new JobCommand(),
+          ValidCommand.COMPLETE.getCommand(), new CompleteCommand(),
           ValidCommand.HISTORY.getCommand(), new HistoryCommand());
 
   public static void main(String[] args) throws Exception {
