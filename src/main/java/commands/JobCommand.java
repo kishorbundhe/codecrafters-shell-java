@@ -68,21 +68,24 @@ public class JobCommand implements Command {
     }
     return " ";
   }
-// 1, jobCounter=2
+
+  // 1, jobCounter=2
   public JobDetails addJobs(long pid, Process p, String commandString) {
-      int andIncrement = jobCounter.getAndIncrement();
-    System.out.println("andIncrement = " + andIncrement);
-      JobDetails jobDetails = new JobDetails(andIncrement, p, pid, commandString);
+    int andIncrement = jobCounter.getAndIncrement();
+    System.out.printf(
+        "addJobs: adding job=%d pid=%d processAlive=%s command=\"%s\" jobsBefore=%d%n",
+        andIncrement, pid, p != null && p.isAlive(), commandString, jobs.size());
+    JobDetails jobDetails = new JobDetails(andIncrement, p, pid, commandString);
     jobs.add(jobDetails);
+    System.out.printf("addJobs: added job=%d jobsAfter=%d%n", andIncrement, jobs.size());
     return jobDetails;
   }
 
   public static void removeJobs() {
-      List<JobDetails> list = jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
-      list.forEach(_ -> jobCounter.getAndDecrement());
-    System.out.println("jobCounter: " + jobCounter);
-      jobs =
-        new ArrayList<>(
-                list);
+    List<JobDetails> list =
+        jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
+    list.forEach(_ -> jobCounter.getAndDecrement());
+    System.out.printf("jobCounter: " + jobCounter);
+    jobs = new ArrayList<>(list);
   }
 }
