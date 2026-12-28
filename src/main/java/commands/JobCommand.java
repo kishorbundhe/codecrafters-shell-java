@@ -77,7 +77,7 @@ public class JobCommand implements Command {
 
   public static void removeJobs() {
       List<JobDetails> list = jobs.stream().filter(jobDetails -> jobDetails.getProcess().isAlive()).toList();
-      list.forEach(i->jobCounter.decrementAndGet());
+      list.forEach(_ ->jobCounter.getAndDecrement());
       jobs =
         new ArrayList<>(
                 list);
