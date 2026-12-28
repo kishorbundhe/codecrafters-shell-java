@@ -34,8 +34,8 @@ public class InputProcessor {
       }
     }
     StdErrFile stdErrFile = redirection.stdErr();
-      String stdedErrFile = removeQuotes(stdErrFile.stdErrFile());
-      if (!stdedErrFile.isEmpty()) {
+    String stdedErrFile = removeQuotes(stdErrFile.stdErrFile());
+    if (!stdedErrFile.isEmpty()) {
       try {
         FileOutputStream fos = new FileOutputStream(stdedErrFile, stdErrFile.append());
         pipelineStage.setStderr(fos);
@@ -93,7 +93,6 @@ public class InputProcessor {
         new StdOutFile(stdOutFile, stdOutAppend),
         new StdErrFile(stdErrFile, stdErrAppend));
   }
-
 
   public static CommandParts parseCommandAndOptions(String input) {
     String command = null;

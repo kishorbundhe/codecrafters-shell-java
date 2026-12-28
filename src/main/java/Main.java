@@ -62,26 +62,26 @@ public class Main {
       return true;
     }
     HistoryCommand.add(inputFromUser);
-
+    PipelineStage pipelineStage = new PipelineStage();
     InputProcessor inputProcessor = new InputProcessor();
     if (isBackGroundCommand(inputFromUser)) {
       startBackGroundJob(inputFromUser, inputProcessor);
       return true;
     } else if (isNotPipeCommand(inputFromUser)) {
-      PipelineStage pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
+      pipelineStage = inputProcessor.parsePipelineStage(inputFromUser);
       boolean b = processUserCommand(pipelineStage);
-      JobCommand.reapOnlyCompletedJobs(inputProcessor.parsePipelineStage(inputFromUser));
+      JobCommand.reapOnlyCompletedJobs(pipelineStage);
       return b;
     }
 
     if (containsShellBuiltIn(inputFromUser)) {
       // cd, echo, history, wc etc
-      executeWithBuiltinPipeline(inputFromUser, inputProcessor);
+      pipelineStage = executeWithBuiltinPipeline(inputFromUser, inputProcessor);
     } else {
       // process pipelines should have pipe redirects
-      executeExternalPipeline(inputFromUser, inputProcessor);
+      pipelineStage = executeExternalPipeline(inputFromUser, inputProcessor);
     }
-    JobCommand.reapOnlyCompletedJobs(inputProcessor.parsePipelineStage(inputFromUser));
+    JobCommand.reapOnlyCompletedJobs(pipelineStage);
     return true;
   }
 
@@ -93,8 +93,8 @@ public class Main {
     return inputFromUser.endsWith("&");
   }
 
-  private static void startBackGroundJob(String inputFromUser, InputProcessor inputProcessor)
-      throws IOException {
+  private static PipelineStage startBackGroundJob(
+      String inputFromUser, InputProcessor inputProcessor) throws IOException {
     ArrayList<ProcessBuilder> processBuildersList = new ArrayList<>();
     // && case in this 2nd command waits for the first command to finish
     String[] userCommands = inputFromUser.split("&&");
@@ -126,9 +126,10 @@ public class Main {
     }
 
     PipelineUtils.writeOutput(pipelineStage, "[" + jobDetails.getJobNumber() + "] " + pid);
+    return pipelineStage;
   }
 
-  private static void executeWithBuiltinPipeline(
+  private static PipelineStage executeWithBuiltinPipeline(
       String inputFromUser, InputProcessor inputProcessor) throws IOException {
     List<PipelineStage> stages = getPipelineStages(inputFromUser, inputProcessor);
 
@@ -153,6 +154,7 @@ public class Main {
       current = temp; // currentPointer = previous.txt
     }
     PipelineUtils.writeOutput(stages.getLast(), Files.readString(previous.toPath()), false);
+    return stages.getLast();
   }
 
   private static void configureStage(
@@ -182,7 +184,8 @@ public class Main {
     }
   }
 
-  private static void executeExternalPipeline(String inputFromUser, InputProcessor inputProcessor) {
+  private static PipelineStage executeExternalPipeline(
+      String inputFromUser, InputProcessor inputProcessor) {
     List<PipelineStage> pipelineStagesWithoutAnyShellBuiltIn =
         getPipelineStages(inputFromUser, inputProcessor);
     pipelineStagesWithoutAnyShellBuiltIn.forEach(pipelineStage -> {
@@ -196,6 +199,7 @@ public class Main {
       }
     });
     new ExternalCommandExecutor().execute(pipelineStagesWithoutAnyShellBuiltIn);
+    return pipelineStagesWithoutAnyShellBuiltIn.getLast();
   }
 
   private static boolean processUserCommand(PipelineStage pipelineStage) {
