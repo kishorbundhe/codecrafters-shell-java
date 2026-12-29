@@ -1,10 +1,9 @@
 package commands;
 
-import pipe.PipelineStage;
-import pipe.PipelineUtils;
-
 import java.util.HashMap;
 import java.util.Map;
+import pipe.PipelineStage;
+import pipe.PipelineUtils;
 
 public class CompleteCommand implements Command {
 
@@ -12,9 +11,13 @@ public class CompleteCommand implements Command {
 
   @Override
   public boolean execute(PipelineStage pipelineStage) {
-    String command = pipelineStage.getOptions().replace("-p", "").trim();
+    String command = "";
     if (pipelineStage.getOptions().contains("-p")) {
+      command = pipelineStage.getOptions().replace("-p", "").trim();
       print(pipelineStage, command);
+    } else if (pipelineStage.getOptions().contains("-C")) {
+      command = pipelineStage.getOptions().replace("-C", "").trim();
+      registerCommand(command);
     }
     return true;
   }
@@ -24,10 +27,15 @@ public class CompleteCommand implements Command {
     if (script == null) {
       PipelineUtils.writeOutput(
           pipelineStage, "complete: " + command + ": no completion specification");
+    } else {
+      PipelineUtils.writeOutput(pipelineStage, "complete: -C \'" + script + "\' " + command);
     }
   }
 
-  private void registerCommand(String command, String script) {
+  private void registerCommand(String command) {
+    String[] split = command.split(" ");
+    String script = split[0].trim();
+    command = split[1].trim();
     commandSpecificationMap.put(command, script);
   }
 }
