@@ -33,7 +33,7 @@ public class CompleteCommand implements Command {
   }
 
   private void registerCommand(String command) {
-    String[] split = command.split(" ");
+    String[] split = command.split("\\s+");
     String script = split[0].trim();
     command = split[1].trim();
     commandSpecificationMap.put(command, script);
