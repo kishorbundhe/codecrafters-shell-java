@@ -28,7 +28,7 @@ public class CompleteCommand implements Command {
       PipelineUtils.writeOutput(
           pipelineStage, "complete: " + command + ": no completion specification");
     } else {
-      PipelineUtils.writeOutput(pipelineStage, "complete: -C \'" + script + "\' " + command);
+      PipelineUtils.writeOutput(pipelineStage, "complete -C \'" + script + "\' " + command);
     }
   }
 
